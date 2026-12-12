@@ -4,6 +4,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { useState, useEffect, useRef } from 'react';
 import { Poppins } from 'next/font/google';
+import FeedbackForm from './FeedbackForm';
 
 const fraunces = Poppins({ subsets: ['latin'], weight: ['500', '600', '700'], style: ['normal', 'italic'], variable: '--font-fraunces' });
 const inter = Poppins({ subsets: ['latin'], weight: ['400', '500', '600', '700'], variable: '--font-inter' });
@@ -1489,42 +1490,53 @@ export default function LandingPage() {
 
       <section id="testimoni" className="bg-white scroll-mt-[calc(var(--header-h,150px))]">
         <div className="max-w-7xl mx-auto px-5 sm:px-6 pt-16 sm:pt-20 pb-16 sm:pb-20">
-          <div className="max-w-3xl mx-auto text-center bg-[#FBF9F4] border border-[#0B2B24]/6 rounded-3xl px-6 sm:px-12 py-12 sm:py-14">
-            <span className="text-[11px] font-semibold tracking-[0.2em] uppercase text-[#C08829]">Testimoni</span>
-            <h3 className="font-fraunces font-semibold text-3xl sm:text-[2.25rem] tracking-tight mt-2 text-[#0B2B24]">
-              Kata mereka yang pernah berobat
-            </h3>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+            <div className="h-full flex flex-col bg-[#FBF9F4] border border-[#0B2B24]/6 rounded-3xl px-6 sm:px-10 py-10 sm:py-12">
+              <span className="text-[11px] font-semibold tracking-[0.2em] uppercase text-[#C08829]">Testimoni</span>
+              <h3 className="font-fraunces font-semibold text-3xl sm:text-[2.25rem] tracking-tight mt-2 text-[#0B2B24]">
+                Kata mereka yang pernah berobat
+              </h3>
 
-            <div className="flex items-center justify-center gap-1 mt-5">
-              {Array.from({ length: 5 }).map((_, i) => (
-                <svg key={i} viewBox="0 0 24 24" className="w-6 h-6" fill="#C08829" stroke="#C08829" strokeWidth="1.5">
-                  <path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8Z" />
-                </svg>
-              ))}
+              <div className="flex items-center gap-1 mt-5">
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <svg key={i} viewBox="0 0 24 24" className="w-6 h-6" fill="#C08829" stroke="#C08829" strokeWidth="1.5">
+                    <path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8Z" />
+                  </svg>
+                ))}
+              </div>
+
+              <p className="text-[#0B2B24]/60 text-[14.5px] mt-4 leading-relaxed">
+                Ulasan asli dari pasien dan keluarga yang pernah berobat di RSUD Pasirian bisa dilihat langsung di Google Maps, agar Anda mendapat gambaran yang jujur dan terkini.
+              </p>
+
+              <div className="mt-6 flex items-start gap-3 bg-white border border-[#0B2B24]/6 rounded-2xl px-5 py-4">
+                <QuoteIcon className="w-6 h-6 shrink-0 text-[#C08829]" />
+                <p className="text-[13.5px] text-[#0B2B24]/70 leading-relaxed">
+                  Pengalaman Anda berarti bagi pasien lain. Bagikan ulasan di Google Maps agar masyarakat Pasirian dan sekitarnya mendapat gambaran yang nyata.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3 mt-auto pt-7">
+                <a
+                  href={GOOGLE_MAPS_LINK}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 bg-[#0B2B24] hover:bg-[#153b31] text-white font-fraunces font-bold px-5 py-3 rounded-full transition"
+                >
+                  Lihat Ulasan di Google Maps <span>↗</span>
+                </a>
+                <a
+                  href={GOOGLE_REVIEW_LINK}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 border border-[#0B2B24]/15 hover:border-[#C08829]/50 hover:bg-[#C08829]/5 text-[#0B2B24] font-fraunces font-bold px-5 py-3 rounded-full transition"
+                >
+                  Tulis Ulasan Anda
+                </a>
+              </div>
             </div>
 
-            <p className="text-[#0B2B24]/60 text-[14.5px] mt-4 leading-relaxed max-w-xl mx-auto">
-              Ulasan asli dari pasien dan keluarga yang pernah berobat di RSUD Pasirian bisa dilihat langsung di Google Maps, agar Anda mendapat gambaran yang jujur dan terkini.
-            </p>
-
-            <div className="flex flex-wrap items-center justify-center gap-3 mt-7">
-              <a
-                href={GOOGLE_MAPS_LINK}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 bg-[#0B2B24] hover:bg-[#153b31] text-white font-fraunces font-bold px-5 py-3 rounded-full transition"
-              >
-                Lihat Ulasan di Google Maps <span>↗</span>
-              </a>
-              <a
-                href={GOOGLE_REVIEW_LINK}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 border border-[#0B2B24]/15 hover:border-[#C08829]/50 hover:bg-[#C08829]/5 text-[#0B2B24] font-fraunces font-bold px-5 py-3 rounded-full transition"
-              >
-                Tulis Ulasan Anda
-              </a>
-            </div>
+            <FeedbackForm />
           </div>
         </div>
       </section>
