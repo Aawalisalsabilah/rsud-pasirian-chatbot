@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Poppins } from 'next/font/google';
 import TiketTab from './TiketTab';
 import InfoGapTab from './InfoGapTab';
+import FeedbackTab from './FeedbackTab';
 
 const fraunces = Poppins({ subsets: ['latin'], weight: ['500', '600', '700'], style: ['normal', 'italic'], variable: '--font-fraunces' });
 const inter = Poppins({ subsets: ['latin'], weight: ['400', '500', '600', '700'], variable: '--font-inter' });
@@ -200,7 +201,7 @@ function LogoutConfirmModal({ onConfirm, onCancel }) {
   );
 }
 
-const TAB_VALID = ['knowledge', 'poli', 'kamar', 'pengumuman', 'tiket', 'infogap'];
+const TAB_VALID = ['knowledge', 'poli', 'kamar', 'pengumuman', 'tiket', 'infogap', 'feedback'];
 
 export default function AdminDashboard() {
   // Tab aktif disimpan di URL (?tab=...) supaya tetap sama saat halaman di-refresh.
@@ -325,6 +326,16 @@ export default function AdminDashboard() {
           >
             Information Gap
           </button>
+          <button
+            onClick={() => setTab('feedback')}
+            className={`shrink-0 px-4 sm:px-5 py-3.5 text-[13.5px] font-semibold border-b-[3px] -mb-px transition ${
+              tab === 'feedback'
+                ? 'border-[#C08829] text-[#0B2B24]'
+                : 'border-transparent text-[#0B2B24]/50 hover:text-[#0B2B24]/80'
+            }`}
+          >
+            Rating & Feedback
+          </button>
         </div>
       </nav>
 
@@ -339,6 +350,8 @@ export default function AdminDashboard() {
           <TiketTab onPerbaruiKB={bukaEditorKB} />
         ) : tab === 'infogap' ? (
           <InfoGapTab onPerbaruiKB={bukaEditorKB} />
+        ) : tab === 'feedback' ? (
+          <FeedbackTab />
         ) : (
           <AnnouncementTab />
         )}
