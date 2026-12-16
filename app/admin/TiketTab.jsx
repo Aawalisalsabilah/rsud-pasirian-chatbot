@@ -1,7 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
-import { TickCircle, Lock1, Star1, Notification, Timer1, Ticket, DocumentText, ArrowRight2, ArrowLeft2, ArrowSwapHorizontal, NoteText, Trash, Send2, Danger, Book1, Refresh2 } from 'iconsax-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { TickCircle, Lock1, Star1, Notification, Timer1, Ticket, DocumentText, ArrowRight2, ArrowLeft2, ArrowSwapHorizontal, NoteText, Trash, Send2, Danger, Book1, Refresh2, More } from 'iconsax-react';
 import {
   JENIS_TIKET,
   KATEGORI_TIKET,
@@ -36,8 +36,15 @@ const GAYA_RIWAYAT = {
   kb_diperbarui: { Ikon: Book1, warna: '#0B2B24' },
 };
 
+// Nama kategori FAQ yang dibaca admin (sama dengan label di editor Basis Pengetahuan)
+const LABEL_KATEGORI_KB = {
+  baseInfo: 'Informasi Umum',
+  standarPelayananPublik: 'Standar Pelayanan Publik',
+  panduanJKN: 'Panduan JKN Mobile',
+};
+
 function RiwayatPenanganan({ riwayat }) {
-  const urut = [...riwayat].reverse(); // terbaru di atas
+  const urut = riwayat; // urut lama ke baru, terbaru di bawah
   return (
     <ol className="space-y-0">
       {urut.map((r, i) => {
@@ -55,7 +62,7 @@ function RiwayatPenanganan({ riwayat }) {
             <div className="min-w-0 flex-1 pt-1">
               <p className="flex flex-wrap items-center gap-2 text-[13px] font-semibold leading-snug">
                 {r.aksi}
-                {i === 0 && (
+                {terakhir && (
                   <span className="rounded-md bg-[#0B2B24] px-1.5 py-0.5 text-[10.5px] font-semibold text-white">Terbaru</span>
                 )}
               </p>
@@ -68,6 +75,56 @@ function RiwayatPenanganan({ riwayat }) {
         );
       })}
     </ol>
+  );
+}
+
+// Menu aksi "⋯" — tutup otomatis saat klik di luar atau tekan Escape.
+function MenuAksi({ label, items }) {
+  const [buka, setBuka] = useState(false);
+  const ref = useRef(null);
+
+  useEffect(() => {
+    if (!buka) return;
+    const tutup = (e) => { if (ref.current && !ref.current.contains(e.target)) setBuka(false); };
+    const esc = (e) => e.key === 'Escape' && setBuka(false);
+    document.addEventListener('mousedown', tutup);
+    document.addEventListener('keydown', esc);
+    return () => {
+      document.removeEventListener('mousedown', tutup);
+      document.removeEventListener('keydown', esc);
+    };
+  }, [buka]);
+
+  return (
+    <div ref={ref} className="relative flex justify-end">
+      <button
+        onClick={() => setBuka((b) => !b)}
+        aria-label={label}
+        aria-haspopup="menu"
+        aria-expanded={buka}
+        className={`flex h-8 w-8 items-center justify-center rounded-lg border border-[#0B2B24]/12 bg-white text-[#0B2B24]/60 transition hover:border-[#0B2B24]/30 hover:text-[#0B2B24] ${buka ? 'border-[#C08829] text-[#0B2B24] ring-2 ring-[#C08829]/20' : ''}`}
+      >
+        <More size={16} color="currentColor" className="rotate-90" aria-hidden="true" />
+      </button>
+      {buka && (
+        <div
+          role="menu"
+          className="absolute right-0 top-full z-30 mt-1 w-56 overflow-hidden rounded-xl border border-[#0B2B24]/10 bg-white py-1.5 text-left shadow-[0_14px_34px_rgba(11,43,36,0.16)]"
+        >
+          {items.map((it) => (
+            <button
+              key={it.label}
+              role="menuitem"
+              onClick={() => { setBuka(false); it.onClick(); }}
+              className="flex w-full flex-col items-start px-4 py-2.5 text-left hover:bg-[#FBF9F4]"
+            >
+              <span className="text-[13px] font-semibold text-[#0B2B24]">{it.label}</span>
+              {it.desc && <span className="text-[11.5px] text-[#0B2B24]/50">{it.desc}</span>}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -304,7 +361,7 @@ function DetailTiket({ tiket, onTutup, onAksi, sibuk, onPerbaruiKB }) {
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-[#0B2B24]/40" onClick={onTutup}>
       <aside
-        className="h-full w-full max-w-xl overflow-y-auto bg-[#FBF9F4] shadow-2xl"
+        className="flex h-full w-full max-w-xl flex-col overflow-y-auto bg-[#FBF9F4] shadow-2xl"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
@@ -325,7 +382,7 @@ function DetailTiket({ tiket, onTutup, onAksi, sibuk, onPerbaruiKB }) {
           </button>
         </div>
 
-        <div className="px-6 py-6 space-y-6">
+        <div className="flex-1 px-6 py-6 space-y-6">
           <AlurStatus status={tiket.status} />
 
           <div className="flex flex-wrap items-center gap-3">
@@ -473,45 +530,12 @@ function DetailTiket({ tiket, onTutup, onAksi, sibuk, onPerbaruiKB }) {
             <RiwayatPenanganan riwayat={tiket.riwayat} />
           </section>
 
-          <div className="rounded-xl border border-[#0B2B24]/8 bg-white p-4">
-            {tiket.status === 'baru' && (
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="text-[13px] text-[#0B2B24]/65">Tiket belum ditangani.</p>
-                <button
-                  onClick={() => onAksi('mulaiProses')}
-                  disabled={sibuk}
-                  className="rounded-full bg-[#C08829] px-4 py-2 text-[13px] font-semibold text-white hover:bg-[#A0701C] disabled:opacity-60"
-                >
-                  {sibuk ? 'Menyimpan…' : 'Mulai proses'}
-                </button>
-              </div>
-            )}
-            {tiket.status === 'diproses' && (
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="text-[13px] text-[#0B2B24]/65">Isi ringkasan penyelesaian, lalu tandai selesai.</p>
-                <button
-                  onClick={() => setKonfirmasi(true)}
-                  disabled={!ringkasanCukup || sibuk}
-                  className="rounded-full bg-[#1F6B4F] px-4 py-2 text-[13px] font-semibold text-white hover:bg-[#0B2B24] disabled:opacity-40 disabled:hover:bg-[#1F6B4F]"
-                >
-                  Tandai selesai
-                </button>
-              </div>
-            )}
-            {terkunci && (
-              <p className="flex items-center gap-2 text-[13px] text-[#0B2B24]/65">
-                <Lock1 size={18} variant="Bulk" color="#1F6B4F" aria-hidden="true" />
-                Tiket sudah selesai dan dikunci. Status tidak bisa diubah lagi.
-              </p>
-            )}
-          </div>
-
           {tiket.status !== 'baru' && onPerbaruiKB && (
             <div className="rounded-xl border border-[#0B2B24]/8 bg-white p-4 flex flex-wrap items-center justify-between gap-3">
               <div>
                 <p className="text-[13px] font-semibold">Perlu perbaikan informasi di chatbot?</p>
                 <p className="text-[12px] text-[#0B2B24]/55">
-                  Buka editor FAQ dengan kategori <strong>{kategoriKbDari(tiket.kategori)}</strong>. Simpan hanya informasi yang sudah diperiksa.
+                  Buka editor FAQ dengan kategori <strong>{LABEL_KATEGORI_KB[kategoriKbDari(tiket.kategori)] || kategoriKbDari(tiket.kategori)}</strong>. Simpan hanya informasi yang sudah diperiksa.
                 </p>
               </div>
               <button
@@ -530,6 +554,40 @@ function DetailTiket({ tiket, onTutup, onAksi, sibuk, onPerbaruiKB }) {
             </div>
           )}
         </div>
+      <div className="sticky bottom-0 z-20 border-t border-[#0B2B24]/10 bg-[#FBF9F4] px-6 py-4 shadow-[0_-8px_20px_rgba(11,43,36,0.06)]">
+        <div>
+          {tiket.status === 'baru' && (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-[13px] text-[#0B2B24]/65">Tiket belum ditangani.</p>
+              <button
+                onClick={() => onAksi('mulaiProses')}
+                disabled={sibuk}
+                className="rounded-full bg-[#C08829] px-4 py-2 text-[13px] font-semibold text-white hover:bg-[#A0701C] disabled:opacity-60"
+              >
+                {sibuk ? 'Menyimpan…' : 'Mulai proses'}
+              </button>
+            </div>
+          )}
+          {tiket.status === 'diproses' && (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-[13px] text-[#0B2B24]/65">Isi ringkasan penyelesaian, lalu tandai selesai.</p>
+              <button
+                onClick={() => setKonfirmasi(true)}
+                disabled={!ringkasanCukup || sibuk}
+                className="rounded-full bg-[#1F6B4F] px-4 py-2 text-[13px] font-semibold text-white hover:bg-[#0B2B24] disabled:opacity-40 disabled:hover:bg-[#1F6B4F]"
+              >
+                Tandai selesai
+              </button>
+            </div>
+          )}
+          {terkunci && (
+            <p className="flex items-center gap-2 text-[13px] text-[#0B2B24]/65">
+              <Lock1 size={18} variant="Bulk" color="#1F6B4F" aria-hidden="true" />
+              Tiket sudah selesai dan dikunci. Status tidak bisa diubah lagi.
+            </p>
+          )}
+        </div>
+      </div>
       </aside>
 
       {konfirmasi && (
@@ -780,22 +838,14 @@ export default function TiketTab({ onPerbaruiKB }) {
         ) : (
           <>
             <table className={`hidden md:table w-full table-fixed text-left text-[13px] transition-opacity ${memuat ? 'opacity-50' : ''}`} aria-busy={memuat}>
-              <colgroup>
-                <col className="w-[25%]" />
-                <col className="w-[14%]" />
-                <col className="w-[28%]" />
-                <col className="w-[14%]" />
-                <col className="w-[10%]" />
-                <col className="w-[9%]" />
-              </colgroup>
               <thead className="text-[12.5px] font-semibold text-[#0B2B24]">
                 <tr className="border-y border-[#0B2B24]/8">
-                  <th className="px-5 py-3">Tiket</th>
-                  <th className="px-4 py-3">Jenis</th>
-                  <th className="px-4 py-3">Deskripsi</th>
-                  <th className="px-4 py-3">Pelapor</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3"><span className="sr-only">Aksi</span></th>
+                  <th className="px-5 py-3 w-[24%]">Tiket</th>
+                  <th className="px-3 lg:px-4 py-3 w-[13%]">Jenis</th>
+                  <th className="px-3 lg:px-4 py-3 w-[27%]">Deskripsi</th>
+                  <th className="px-3 lg:px-4 py-3 w-[14%]">Pelapor</th>
+                  <th className="px-3 lg:px-4 py-3 w-[12%]">Status</th>
+                  <th className="px-3 py-3 w-[64px] xl:w-[10%] text-right xl:text-left">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#0B2B24]/6">
@@ -814,23 +864,30 @@ export default function TiketTab({ onPerbaruiKB }) {
                         </div>
                       </div>
                     </td>
-                    <td className="px-4 py-3.5 align-middle">
+                    <td className="px-3 lg:px-4 py-3.5 align-middle">
                       <p className="text-[#0B2B24]/80">{JENIS_TIKET[t.jenis]?.label.replace(' Informasi', '')}</p>
                       <p className="text-[12px] text-[#0B2B24]/50">{formatTanggalTiket(t.created_at)}</p>
                     </td>
-                    <td className="px-4 py-3.5 align-middle">
+                    <td className="px-3 lg:px-4 py-3.5 align-middle">
                       <p className="line-clamp-2 text-[#0B2B24]/75">{t.deskripsi}</p>
                     </td>
-                    <td className="px-4 py-3.5 align-middle">
+                    <td className="px-3 lg:px-4 py-3.5 align-middle">
                       <p className="truncate font-medium">{t.nama || <span className="italic font-normal text-[#0B2B24]/45">Tanpa nama</span>}</p>
                       <p className="text-[12px] text-[#0B2B24]/50 tabular-nums">{samarkanWa(t.no_wa)}</p>
                     </td>
-                    <td className="px-4 py-3.5 align-middle"><StatusBadge status={t.status} /></td>
-                    <td className="px-4 py-3.5 align-middle">
-                      <span className="inline-flex items-center gap-1 rounded-lg border border-[#0B2B24]/12 px-2.5 py-1.5 text-[12.5px] font-semibold text-[#0B2B24]/80 group-hover:border-[#0B2B24]/30">
+                    <td className="px-3 lg:px-4 py-3.5 align-middle"><StatusBadge status={t.status} /></td>
+                    <td className="px-3 py-3.5 align-middle">
+                      {/* Layar lebar: tombol Detail. Layar lebih sempit: ikon ⋯ dengan menu. */}
+                      <span className="hidden xl:inline-flex items-center gap-1 rounded-lg border border-[#0B2B24]/12 px-2.5 py-1.5 text-[12.5px] font-semibold text-[#0B2B24]/80 group-hover:border-[#0B2B24]/30">
                         Detail
                         <ArrowRight2 size={14} color="currentColor" aria-hidden="true" />
                       </span>
+                      <div className="xl:hidden" onClick={(e) => e.stopPropagation()}>
+                        <MenuAksi
+                          label={`Aksi untuk tiket ${t.nomor_tiket}`}
+                          items={[{ label: 'Lihat detail', desc: 'Buka panel penanganan tiket', onClick: () => setNomorDipilih(t.nomor_tiket) }]}
+                        />
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -855,6 +912,12 @@ export default function TiketTab({ onPerbaruiKB }) {
                         <p className="mt-1 text-[12px] text-[#0B2B24]/50">
                           {JENIS_TIKET[t.jenis]?.label} · {formatTanggalTiket(t.created_at)}
                         </p>
+                        <div className="mt-3 flex justify-end">
+                          <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#0B2B24]/12 text-[#0B2B24]/60">
+                            <More size={16} color="currentColor" className="rotate-90" aria-hidden="true" />
+                            <span className="sr-only">Lihat detail</span>
+                          </span>
+                        </div>
                       </div>
                     </div>
                   </button>

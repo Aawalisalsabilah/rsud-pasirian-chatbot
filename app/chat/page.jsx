@@ -464,7 +464,7 @@ export default function ChatPage() {
       const data = await response.json();
 
       if (response.ok && data.reply) {
-        setMessages((prev) => [...prev, { role: 'assistant', content: data.reply, canFollowUp: true }]);
+        setMessages((prev) => [...prev, { role: 'assistant', content: data.reply, canFollowUp: true, gapId: data.gapId || null }]);
       } else {
         setMessages((prev) => [...prev, { role: 'assistant', content: 'Mohon maaf, sistem sedang mengalami gangguan sesaat. Silakan coba kirim kembali pertanyaan Anda.' }]);
       }
@@ -708,7 +708,7 @@ export default function ChatPage() {
                       {msg.canFollowUp && (
                         <div className="mt-3 pt-3 border-t border-[#0B2B24]/8">
                           <Link
-                            href="/tindak-lanjut"
+                            href={msg.gapId ? `/tindak-lanjut?gap=${msg.gapId}` : '/tindak-lanjut'}
                             className="text-xs md:text-[13px] font-semibold text-[#C08829] hover:underline"
                           >
                             Jawaban belum sesuai? Ajukan permintaan atau pengaduan informasi

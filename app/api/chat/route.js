@@ -3,7 +3,7 @@ import Groq from 'groq-sdk';
 import { buildSystemPrompt, getValidDoctorNames, detectPendaftaranAmbiguous } from '@/lib/knowledge';
 import { chatRateLimit, getClientIp } from '@/lib/rate-limit';
 import { put } from '@vercel/blob';
-import { INSTRUKSI_GAP, pisahkanPenanda, catatGap, saranTindakLanjut } from '@/lib/information-gap';
+import { INSTRUKSI_GAP, pisahkanPenanda, catatGap } from '@/lib/information-gap';
 
 const groq = new Groq({
     apiKey: process.env.GROQ_API_KEY,
@@ -240,6 +240,7 @@ export async function POST(request) {
     }
 
     let reply;
+    let gapId = null; // id information gap (kalau pertanyaan ini tercatat)
     try {
         const recentMessages = incomingMessages.slice(-4);
         const sanitizedMessages = recentMessages.map((m) => ({
@@ -264,8 +265,7 @@ export async function POST(request) {
         const { reply: tanpaPenanda, adaGap } = pisahkanPenanda(reply);
         reply = tanpaPenanda;
         if (adaGap) {
-            const gapId = await catatGap(lastUserMessage?.content);
-            reply += saranTindakLanjut(gapId);
+            gapId = await catatGap(lastUserMessage?.content);
         }
 
         if (containsUnknownDoctor(reply, validDoctorNames)) {
@@ -301,5 +301,5 @@ export async function POST(request) {
         });
     }
 
-    return NextResponse.json({ reply });
+    return NextResponse.json({ reply, gapId });
 }
