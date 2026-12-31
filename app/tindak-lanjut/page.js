@@ -191,7 +191,10 @@ export default function TindakLanjutPage() {
               {tiket.jenis === 'pengaduan' ? 'Pengaduan' : 'Permintaan'} Anda sudah kami terima
             </h1>
             <p className="text-[13.5px] text-[#0B2B24]/60 mt-1.5 leading-relaxed">
-              Simpan nomor tiket di bawah ini. Nomor ini dipakai untuk melacak laporan Anda.
+              Simpan nomor tiket di bawah ini. Nomor ini dipakai untuk{' '}
+              <Link href={`/cek-tiket?nomor=${encodeURIComponent(tiket.nomor)}`} className="font-semibold text-[#8A5A12] hover:underline">
+                mengecek status laporan
+              </Link>.
             </p>
 
             <div className="mt-6 rounded-2xl bg-[#0B2B24] px-5 py-5">
@@ -236,6 +239,10 @@ export default function TindakLanjutPage() {
             </h1>
             <p className="text-[13.5px] text-[#0B2B24]/60 mt-1.5 leading-relaxed">
               Tidak menemukan jawaban, atau menemukan informasi yang keliru? Tulis di sini, tim kami akan memeriksa dan mengabari Anda.
+            </p>
+            <p className="text-[13px] text-[#0B2B24]/60 mt-2">
+              Sudah punya nomor tiket?{' '}
+              <Link href="/cek-tiket" className="font-semibold text-[#8A5A12] hover:underline">Cek status tiket</Link>
             </p>
 
             <form onSubmit={kirim} noValidate className="mt-6 space-y-5">

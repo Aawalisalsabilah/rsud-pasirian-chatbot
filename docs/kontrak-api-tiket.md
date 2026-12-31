@@ -86,6 +86,24 @@ const { data, error } = await supabase
   .single();
 ```
 
+### `POST /api/tiket/status` — cek status laporan
+
+Dipakai halaman `/cek-tiket`. Request: `{ "nomor_tiket": "TKT-20261027-4821", "no_wa": "6285712345678" }`
+Keduanya harus cocok dengan data tiket. Memakai `POST` supaya nomor WA tidak tercatat di URL.
+
+Response `200`:
+```json
+{
+  "data": {
+    "nomor_tiket": "TKT-...", "jenis": "pengaduan", "kategori": "Jadwal dokter", "status": "diproses",
+    "ringkasan_penyelesaian": null, "created_at": "…", "updated_at": "…", "selesai_at": null
+  }
+}
+```
+`400` format salah · `404` tidak cocok (pesan sama untuk nomor tiket maupun nomor WA yang salah) ·
+`429` lebih dari 10 percobaan per 15 menit per IP · `503` pembatas percobaan (Redis) bermasalah.
+Catatan internal, riwayat, nama, nomor WA, dan token rating **tidak** dikembalikan.
+
 ### `GET /api/rating?token=<token>` — cek tiket sebelum dinilai *(B11)*
 
 > Link rating di WhatsApp memakai **token acak 24 karakter** (`/rating/<token>`), bukan nomor tiket,
@@ -271,7 +289,8 @@ Response `200`:
     "total_ditanyakan": 126,
     "punya_tiket": 7,
     "per_kategori": [ { "kategori": "Jadwal dokter", "kali": 24, "unik": 3 } ],
-    "per_alasan": { "tidak_ditemukan": { "kali": 98, "unik": 9 }, "tidak_memadai": { "kali": 28, "unik": 3 } }
+    "per_alasan": { "tidak_ditemukan": { "kali": 98, "unik": 9 }, "tidak_memadai": { "kali": 28, "unik": 3 } },
+    "umpan_balik": { "membantu": 42, "tidak_membantu": 9 }
   }
 }
 ```
@@ -307,7 +326,14 @@ await supabase.rpc('catat_information_gap', {
 ```
 Fungsi ini otomatis menggabungkan pertanyaan yang sama (jumlah + 1).
 
-**"Tidak memadai"** butuh tombol 👍/👎 di jawaban chatbot — **fitur ini belum ada**, perlu disepakati (B02).
+### `POST /api/chat/umpan-balik` — tombol 👍/👎 di jawaban chatbot
+
+Request: `{ "pertanyaan": "…", "jawaban": "…", "membantu": false, "gap_id": null }`
+Response `201`: `{ "data": { "gap_id": "uuid" } }` (`null` untuk 👍) · `400` data salah · `429` lebih dari 30 per jam per IP.
+
+- 👎 dicatat sebagai information gap **"Tidak memadai"**, kecuali chatbot sudah mencatatnya (`gap_id` terisi).
+- Semua penilaian disimpan di tabel `umpan_balik_chatbot`. Jalankan `supabase/schema-umpan-balik.sql` sekali.
+  Sebelum tabel itu ada, 👎 tetap tercatat sebagai gap, 👍 menampilkan pesan gagal, dan `ringkasan.umpan_balik` bernilai `null`.
 
 ---
 

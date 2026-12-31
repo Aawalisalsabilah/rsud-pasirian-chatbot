@@ -7,6 +7,19 @@ import { ok, gagal, gagalDariDb } from '@/lib/api-respons';
 import { ALASAN_GAP, STATUS_GAP } from '@/lib/tiket-constants';
 import { keGap } from '@/lib/tiket-server';
 
+// null kalau tabelnya belum dibuat (supabase/schema-umpan-balik.sql), supaya daftar gap tetap tampil.
+async function hitungUmpanBalik() {
+  const hitung = (membantu) =>
+    supabase.from('umpan_balik_chatbot').select('id', { count: 'exact', head: true }).eq('membantu', membantu);
+  const [ya, tidak] = await Promise.all([hitung(true), hitung(false)]);
+  // Untuk tabel yang tidak ada, supabase-js mengembalikan count null TANPA error (respons HEAD kosong).
+  if (ya.count == null || tidak.count == null) {
+    console.error('[UMPAN BALIK COUNT ERROR]', ya.error?.message || tidak.error?.message || 'tabel belum dibuat?');
+    return null;
+  }
+  return { membantu: ya.count, tidak_membantu: tidak.count };
+}
+
 export async function GET(request) {
   const q = new URL(request.url).searchParams;
   const status = q.get('status') || 'belum_ditinjau';
@@ -20,10 +33,13 @@ export async function GET(request) {
   if (!STATUS_GAP[status]) return gagal('Filter status tidak dikenal.');
   if (alasan && !ALASAN_GAP[alasan]) return gagal('Filter alasan tidak dikenal.');
 
-  const { data, error } = await supabase
-    .from('information_gap')
-    .select('id, pertanyaan, alasan, kategori, jumlah, status, pertama_muncul, terakhir_muncul, tiket(nomor_tiket, created_at)')
-    .limit(2000);
+  const [{ data, error }, umpanBalik] = await Promise.all([
+    supabase
+      .from('information_gap')
+      .select('id, pertanyaan, alasan, kategori, jumlah, status, pertama_muncul, terakhir_muncul, tiket(nomor_tiket, created_at)')
+      .limit(2000),
+    hitungUmpanBalik(),
+  ]);
   if (error) return gagalDariDb(error, 'GAP LIST');
 
   const semua = (data || []).map(keGap);
@@ -58,6 +74,7 @@ export async function GET(request) {
       punya_tiket: aktif.filter((g) => g.nomor_tiket).length,
       per_kategori: Object.values(perKategori).sort((a, b) => b.kali - a.kali),
       per_alasan: perAlasan,
+      umpan_balik: umpanBalik,
     },
   });
 }

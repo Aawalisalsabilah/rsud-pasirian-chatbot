@@ -1825,6 +1825,7 @@ export default function LandingPage() {
               <li><a href="#ikm" onClick={handleNavClick('ikm')} className="hover:text-[#DDB169] transition">Survei & IKM</a></li>
               <li><a href="#kontak" onClick={handleNavClick('kontak')} className="hover:text-[#DDB169] transition">Kontak</a></li>
               <li><Link href="/chat" className="hover:text-[#DDB169] transition">Chat dengan Kami</Link></li>
+              <li><Link href="/cek-tiket" className="hover:text-[#DDB169] transition">Cek Status Tiket</Link></li>
             </ul>
           </div>
           <div>
