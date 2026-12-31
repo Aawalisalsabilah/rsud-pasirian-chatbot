@@ -86,6 +86,24 @@ const { data, error } = await supabase
   .single();
 ```
 
+### `POST /api/tiket/status` — cek status laporan
+
+Dipakai halaman `/cek-tiket`. Request: `{ "nomor_tiket": "TKT-20261027-4821", "no_wa": "6285712345678" }`
+Keduanya harus cocok dengan data tiket. Memakai `POST` supaya nomor WA tidak tercatat di URL.
+
+Response `200`:
+```json
+{
+  "data": {
+    "nomor_tiket": "TKT-...", "jenis": "pengaduan", "kategori": "Jadwal dokter", "status": "diproses",
+    "ringkasan_penyelesaian": null, "created_at": "…", "updated_at": "…", "selesai_at": null
+  }
+}
+```
+`400` format salah · `404` tidak cocok (pesan sama untuk nomor tiket maupun nomor WA yang salah) ·
+`429` lebih dari 10 percobaan per 15 menit per IP · `503` pembatas percobaan (Redis) bermasalah.
+Catatan internal, riwayat, nama, nomor WA, dan token rating **tidak** dikembalikan.
+
 ### `GET /api/rating?token=<token>` — cek tiket sebelum dinilai *(B11)*
 
 > Link rating di WhatsApp memakai **token acak 24 karakter** (`/rating/<token>`), bukan nomor tiket,

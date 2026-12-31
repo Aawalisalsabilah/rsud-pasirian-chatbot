@@ -441,6 +441,7 @@ export default function ChatPage() {
     { icon: '🧾', label: 'Cara Daftar Pasien Umum', shortLabel: 'Daftar Pasien Umum', isStatic: true, staticKey: 'umum' },
     { icon: '📞', label: 'Ubah Jadwal Kontrol BPJS', shortLabel: 'Ubah Jadwal Kontrol', isStatic: true, staticKey: 'ubahJadwal' },
     { icon: '✉️', label: 'Ajukan Permintaan / Pengaduan Informasi', shortLabel: 'Ajukan Informasi', isLink: true, href: '/tindak-lanjut' },
+    { icon: '🔎', label: 'Cek Status Tiket Laporan', shortLabel: 'Cek Status Tiket', isLink: true, href: '/cek-tiket' },
   ];
 
   const sendMessage = async (messageContent, label = 'Sedang menyusun jawaban...', selectedPoli = null) => {
