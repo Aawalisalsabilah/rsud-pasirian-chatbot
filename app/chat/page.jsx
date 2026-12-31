@@ -7,6 +7,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkBreaks from 'remark-breaks';
 import { Poppins } from 'next/font/google';
 import UmpanBalik from './UmpanBalik';
+import FormDiChat from './FormDiChat';
 
 const fraunces = Poppins({ subsets: ['latin'], weight: ['500', '600', '700'], style: ['normal', 'italic'], variable: '--font-fraunces' });
 const inter = Poppins({ subsets: ['latin'], weight: ['400', '500', '600', '700'], variable: '--font-inter' });
@@ -460,7 +461,7 @@ export default function ChatPage() {
       const response = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messages: updatedMessages, selectedPoli }),
+        body: JSON.stringify({ messages: updatedMessages.filter((m) => !m.form), selectedPoli }),
       });
 
       const data = await response.json();
@@ -483,6 +484,28 @@ export default function ChatPage() {
 
   const simpanGapId = (index, gapId) => {
     if (gapId) setMessages((prev) => prev.map((m, i) => (i === index ? { ...m, gapId } : m)));
+  };
+
+  // Link ke /tindak-lanjut dan /cek-tiket dibuka sebagai form di dalam percakapan, bukan pindah halaman.
+  // href-nya tetap dipertahankan supaya "buka di tab baru" masih berfungsi.
+  const bukaFormDiChat = (e) => {
+    const link = e.target.closest('a[href^="/tindak-lanjut"], a[href^="/cek-tiket"]');
+    if (!link || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault();
+    if (isLoading) return;
+
+    const url = new URL(link.href);
+    const pesan = messages[Number(link.closest('[data-pesan]')?.dataset.pesan)];
+    const form = url.pathname === '/cek-tiket' ? 'cek' : 'laporan';
+    const baru = {
+      role: 'assistant',
+      form,
+      content: '',
+      gapId: url.searchParams.get('gap'),
+      nomor: url.searchParams.get('nomor') || '',
+      pertanyaan: form === 'laporan' && pesan?.canFollowUp ? messages[messages.indexOf(pesan) - 1].content : '',
+    };
+    setMessages((prev) => [...prev, baru]);
   };
 
   const handleSendMessage = (e) => {
@@ -592,7 +615,7 @@ export default function ChatPage() {
   }, [isLoading]);
 
   return (
-    <div className={`${fraunces.variable} ${inter.variable} font-(--font-inter) flex h-dvh bg-[${CREAM}] text-[#0B2B24] overflow-hidden relative`} style={{ backgroundColor: CREAM }}>
+    <div className={`${fraunces.variable} ${inter.variable} font-(--font-inter) flex h-dvh bg-[${CREAM}] text-[#0B2B24] overflow-hidden relative`} style={{ backgroundColor: CREAM }} onClickCapture={bukaFormDiChat}>
       <aside className="w-80 bg-[#0B2B24] p-6 flex flex-col justify-between hidden md:flex shadow-xl text-white z-10">
         <div className="space-y-6">
           <div className="flex items-center gap-3 border-b border-white/10 pb-4">
@@ -652,20 +675,28 @@ export default function ChatPage() {
         <div className="flex-1 min-h-0 p-3 md:p-6 overflow-y-auto bg-[#FBF9F4] bg-[radial-gradient(#0B2B24_0.5px,transparent_0.5px)] bg-size-[18px_18px] [background-opacity:0.05]">
           <div className="space-y-4 max-w-full lg:max-w-6xl mx-auto w-full px-2 md:px-4">
             {messages.map((msg, index) => (
-              <div key={index} className={`flex gap-3 ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+              <div key={index} data-pesan={index} className={`flex gap-3 ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
                 {msg.role !== 'user' && (
                   <div className="w-9 h-9 bg-white rounded-full flex items-center justify-center p-0.5 shadow-md overflow-hidden shrink-0 border border-[#0B2B24]/8">
                     <Image src="/logo-rs.jpeg" alt="Logo RSUD Pasirian" width={36} height={36} className="object-contain" />
                   </div>
                 )}
                 <div
-                  className={`p-4 rounded-2xl text-sm md:text-base leading-relaxed shadow-[0_10px_28px_rgba(11,43,36,0.08)] max-w-[85%] md:max-w-[80%] border ${
+                  className={`p-4 rounded-2xl text-sm md:text-base leading-relaxed shadow-[0_10px_28px_rgba(11,43,36,0.08)] border ${msg.form ? 'w-full max-w-xl min-w-0' : 'max-w-[85%] md:max-w-[80%]'} ${
                     msg.role === 'user'
                       ? 'bg-linear-to-b from-[#DDB169] to-[#C08829] text-[#0B2B24] border-[#C08829]/40 rounded-tr-none'
                       : 'bg-white text-[#0B2B24] border-[#0B2B24]/6 rounded-tl-none'
                   }`}
                 >
-                  {msg.type === 'poli-buttons' ? (
+                  {msg.form ? (
+                    <FormDiChat
+                      jenis={msg.form}
+                      gapId={msg.gapId}
+                      pertanyaan={msg.pertanyaan}
+                      nomor={msg.nomor}
+                      onTutup={() => textareaRef.current?.focus()}
+                    />
+                  ) : msg.type === 'poli-buttons' ? (
                     <div className="space-y-3">
                       <p className="text-sm md:text-base leading-relaxed text-[#0B2B24]">{msg.content}</p>
                       <div className="flex flex-wrap gap-2">

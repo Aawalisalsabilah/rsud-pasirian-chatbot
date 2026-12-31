@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { JENIS_TIKET, POLA_NOMOR_TIKET, STATUS_TIKET, STATUS_URUTAN, formatTanggalTiket } from '@/lib/tiket-constants';
 
 const PENJELASAN = {
@@ -14,6 +14,8 @@ function normalisasiWa(v) {
   const digit = v.replace(/\D/g, '');
   return digit.startsWith('0') ? `62${digit.slice(1)}` : digit;
 }
+
+const KARTU = 'bg-white rounded-[28px] shadow-[0_30px_70px_rgba(11,43,36,0.12)] ring-1 ring-[#C08829]/15 p-6 sm:p-8';
 
 function TahapStatus({ status }) {
   const posisi = STATUS_URUTAN.indexOf(status);
@@ -41,7 +43,9 @@ function TahapStatus({ status }) {
   );
 }
 
-function HasilTiket({ tiket, onCekLain }) {
+function HasilTiket({ tiket, onCekLain, diChat }) {
+  const Judul = diChat ? 'h2' : 'h1';
+  const SubJudul = diChat ? 'h3' : 'h2';
   const rincian = [
     ['Jenis', JENIS_TIKET[tiket.jenis]?.label || tiket.jenis],
     ['Kategori', tiket.kategori],
@@ -52,9 +56,9 @@ function HasilTiket({ tiket, onCekLain }) {
   ];
 
   return (
-    <section className="bg-white rounded-[28px] shadow-[0_30px_70px_rgba(11,43,36,0.12)] ring-1 ring-[#C08829]/15 p-6 sm:p-8" aria-live="polite">
+    <section className={diChat ? '' : KARTU} aria-live="polite">
       <p className="text-[12.5px] text-[#0B2B24]/60">Status tiket</p>
-      <h1 className="font-fraunces font-semibold text-2xl tracking-tight mt-1 break-all">{tiket.nomor_tiket}</h1>
+      <Judul className={`font-fraunces font-semibold tracking-tight mt-1 break-all ${diChat ? 'text-lg' : 'text-2xl'}`}>{tiket.nomor_tiket}</Judul>
 
       <TahapStatus status={tiket.status} />
       <p className="mt-5 text-[13.5px] text-[#0B2B24]/75 leading-relaxed text-center">{PENJELASAN[tiket.status]}</p>
@@ -70,7 +74,7 @@ function HasilTiket({ tiket, onCekLain }) {
 
       {tiket.status === 'selesai' && tiket.ringkasan_penyelesaian && (
         <div className="mt-6 rounded-2xl bg-[#1F6B4F]/6 border border-[#1F6B4F]/15 p-4">
-          <h2 className="text-[13px] font-semibold text-[#1F6B4F]">Hasil tindak lanjut</h2>
+          <SubJudul className="text-[13px] font-semibold text-[#1F6B4F]">Hasil tindak lanjut</SubJudul>
           <p className="mt-1.5 text-[13.5px] leading-relaxed whitespace-pre-line wrap-break-word">{tiket.ringkasan_penyelesaian}</p>
         </div>
       )}
@@ -83,15 +87,19 @@ function HasilTiket({ tiket, onCekLain }) {
         >
           Cek tiket lain
         </button>
-        <Link href="/" className="inline-flex items-center justify-center bg-[#0B2B24] hover:bg-[#153b31] text-white font-fraunces font-bold px-5 py-3 rounded-full transition">
-          Kembali ke beranda
-        </Link>
+        {!diChat && (
+          <Link href="/" className="inline-flex items-center justify-center bg-[#0B2B24] hover:bg-[#153b31] text-white font-fraunces font-bold px-5 py-3 rounded-full transition">
+            Kembali ke beranda
+          </Link>
+        )}
       </div>
     </section>
   );
 }
 
-export default function CekTiketForm({ nomorAwal }) {
+// Dipakai di halaman /cek-tiket dan di dalam percakapan chatbot (diChat).
+export default function CekTiketForm({ nomorAwal, diChat = false }) {
+  const uid = useId();
   const [nomor, setNomor] = useState(nomorAwal.toUpperCase());
   const [noWa, setNoWa] = useState('');
   const [dicoba, setDicoba] = useState(false);
@@ -132,22 +140,23 @@ export default function CekTiketForm({ nomorAwal }) {
     setDicoba(false);
   }
 
-  if (tiket) return <HasilTiket tiket={tiket} onCekLain={cekLain} />;
+  if (tiket) return <HasilTiket tiket={tiket} onCekLain={cekLain} diChat={diChat} />;
 
+  const Judul = diChat ? 'h2' : 'h1';
   const kelasInput = (salah) =>
     `mt-1.5 w-full rounded-xl border px-3.5 py-2.5 text-[13.5px] outline-none focus:ring-2 transition bg-white ${
       salah ? 'border-[#9E3B32] focus:ring-[#9E3B32]/15' : 'border-[#0B2B24]/12 focus:border-[#C08829] focus:ring-[#C08829]/15'
     }`;
   const kolom = [
-    { id: 'nomor-tiket', label: 'Nomor tiket', err: errNomor, value: nomor, contoh: 'TKT-20261027-4821', maxLength: 17,
+    { id: `${uid}-nomor-tiket`, label: 'Nomor tiket', err: errNomor, value: nomor, contoh: 'TKT-20261027-4821', maxLength: 17,
       ubah: (v) => setNomor(v.toUpperCase().replace(/[^A-Z0-9-]/g, '')), props: { type: 'text', autoComplete: 'off', autoCapitalize: 'characters' } },
-    { id: 'no-wa', label: 'Nomor WhatsApp', err: errWa, value: noWa, contoh: '0857xxxxxxx', maxLength: 20,
+    { id: `${uid}-no-wa`, label: 'Nomor WhatsApp', err: errWa, value: noWa, contoh: '0857xxxxxxx', maxLength: 20,
       ubah: (v) => setNoWa(v.replace(/[^0-9+\s-]/g, '')), props: { type: 'tel', inputMode: 'tel', autoComplete: 'tel' } },
   ];
 
   return (
-    <section className="bg-white rounded-[28px] shadow-[0_30px_70px_rgba(11,43,36,0.12)] ring-1 ring-[#C08829]/15 p-6 sm:p-8">
-      <h1 className="font-fraunces font-semibold text-2xl sm:text-[1.75rem] tracking-tight">Cek status tiket Anda</h1>
+    <section className={diChat ? '' : KARTU}>
+      <Judul className={`font-fraunces font-semibold tracking-tight ${diChat ? 'text-lg' : 'text-2xl sm:text-[1.75rem]'}`}>Cek status tiket Anda</Judul>
       <p className="text-[13.5px] text-[#0B2B24]/60 mt-1.5 leading-relaxed">
         Masukkan nomor tiket dan nomor WhatsApp yang Anda pakai saat mengirim laporan.
       </p>
