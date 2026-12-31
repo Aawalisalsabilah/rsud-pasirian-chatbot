@@ -640,9 +640,22 @@ function PanelSementara({ judul, children, onTutup }) {
   );
 }
 
+// Isi notifikasi mengikuti hasil pengiriman WhatsApp yang tercatat di riwayat tiket.
+function pesanTiketSelesai(detail) {
+  const wa = detail.riwayat.findLast((r) => r.tipe === 'wa_terkirim' || r.tipe === 'wa_gagal');
+  if (wa?.tipe === 'wa_gagal') {
+    return { teks: 'Tiket selesai, tetapi WhatsApp gagal dikirim. Hubungi pengguna manual.', galat: true };
+  }
+  if (!wa) return { teks: 'Tiket selesai, tetapi hasil pengiriman WhatsApp tidak tercatat.', galat: true };
+  if (wa.aksi.includes('simulasi')) {
+    return { teks: 'Tiket selesai. WhatsApp masih simulasi, pesan tidak dikirim ke pengguna.' };
+  }
+  return { teks: 'Tiket selesai. Notifikasi WhatsApp dikirim ke pengguna.' };
+}
+
 const AKSI = {
   mulaiProses: { fn: (n) => mulaiProsesTiket(n), pesan: 'Status diubah menjadi Diproses.' },
-  selesaikan: { fn: (n, x) => selesaikanTiket(n, x), pesan: 'Tiket selesai. Notifikasi WhatsApp dikirim ke pengguna.' },
+  selesaikan: { fn: (n, x) => selesaikanTiket(n, x), pesan: pesanTiketSelesai },
   tambahCatatan: { fn: (n, x) => tambahCatatanTiket(n, x), pesan: 'Catatan internal ditambahkan.' },
   hapusCatatan: { fn: (n, x) => hapusCatatanTiket(n, x), pesan: 'Catatan internal dihapus.' },
 };
@@ -724,7 +737,8 @@ export default function TiketTab({ onPerbaruiKB }) {
       const d = await AKSI[nama].fn(nomorDipilih, nilai);
       setDetail(d);
       setVersi((v) => v + 1);
-      setPesan({ teks: AKSI[nama].pesan });
+      const { pesan: isiPesan } = AKSI[nama];
+      setPesan(typeof isiPesan === 'function' ? isiPesan(d) : { teks: isiPesan });
       return true;
     } catch (e) {
       setPesan({ teks: e.message, galat: true });
@@ -759,7 +773,7 @@ export default function TiketTab({ onPerbaruiKB }) {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <KartuRingkasan label="Tiket baru" nilai={ringkasan?.baru ?? '–'} sub="belum ditangani" warna={STATUS_TIKET.baru.bg} Ikon={Notification} />
         <KartuRingkasan label="Diproses" nilai={ringkasan?.diproses ?? '–'} sub="sedang ditindaklanjuti" warna={STATUS_TIKET.diproses.bg} Ikon={Timer1} />
-        <KartuRingkasan label="Selesai" nilai={ringkasan?.selesai ?? '–'} sub="pengguna sudah dikabari" warna={STATUS_TIKET.selesai.bg} Ikon={TickCircle} />
+        <KartuRingkasan label="Selesai" nilai={ringkasan?.selesai ?? '–'} sub="sudah ditindaklanjuti" warna={STATUS_TIKET.selesai.bg} Ikon={TickCircle} />
         <KartuRingkasan
           label="Rata-rata rating"
           nilai={ringkasan?.rata ? ringkasan.rata.toFixed(1) : '–'}
