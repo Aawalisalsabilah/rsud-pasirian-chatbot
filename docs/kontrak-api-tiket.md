@@ -221,6 +221,20 @@ const { data, error } = await supabase
 // lalu: buang catatan yang dihapus_at != null, urutkan catatan & riwayat by created_at
 ```
 
+### `GET /api/admin/penilaian` — daftar penilaian tindak lanjut
+
+Dipakai tab "Penilaian Tindak Lanjut". Maksimal 1000 penilaian terbaru, tanpa nomor WA.
+
+```json
+{
+  "data": [
+    { "nomor_tiket": "TKT-...", "jenis": "permintaan", "kategori": "Rawat inap", "nama": null,
+      "rating": 5, "komentar": "Cepat", "created_at": "…" }
+  ],
+  "tiket_selesai": 7
+}
+```
+
 ### `PATCH /api/admin/tiket/[nomor]` — ubah status
 
 | Body | Arti |

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Poppins } from 'next/font/google';
 import TiketTab from './TiketTab';
 import InfoGapTab from './InfoGapTab';
+import PenilaianTab from './PenilaianTab';
 import FeedbackTab from './FeedbackTab';
 
 const fraunces = Poppins({ subsets: ['latin'], weight: ['500', '600', '700'], style: ['normal', 'italic'], variable: '--font-fraunces' });
@@ -201,7 +202,7 @@ function LogoutConfirmModal({ onConfirm, onCancel }) {
   );
 }
 
-const TAB_VALID = ['knowledge', 'poli', 'kamar', 'pengumuman', 'tiket', 'infogap', 'feedback'];
+const TAB_VALID = ['knowledge', 'poli', 'kamar', 'pengumuman', 'tiket', 'penilaian', 'infogap', 'feedback'];
 
 export default function AdminDashboard() {
   // Tab aktif disimpan di URL (?tab=...) supaya tetap sama saat halaman di-refresh.
@@ -211,12 +212,21 @@ export default function AdminDashboard() {
     setTabState(TAB_VALID.includes(dariUrl) ? dariUrl : 'knowledge');
   }, []);
 
+  const [tiketDibuka, setTiketDibuka] = useState(null); // nomor tiket yang dibuka dari tab Penilaian
+
   function setTab(t) {
     setTabState(t);
+    setTiketDibuka(null);
     const url = new URL(window.location.href);
     url.searchParams.set('tab', t);
     window.history.replaceState(null, '', url);
   }
+
+  function bukaTiket(nomor) {
+    setTab('tiket');
+    setTiketDibuka(nomor);
+  }
+
   const [kbDraft, setKbDraft] = useState(null); // draf FAQ dari tiket / information gap (B09)
 
   function bukaEditorKB(draft) {
@@ -265,10 +275,10 @@ export default function AdminDashboard() {
       )}
 
       <nav className="bg-white border-b border-[#0B2B24]/8">
-        <div className="max-w-7xl mx-auto px-5 sm:px-6 flex gap-2 overflow-x-auto scrollbar-none [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+        <div className="max-w-7xl mx-auto px-5 sm:px-6 flex gap-2 lg:gap-0 lg:justify-between overflow-x-auto scrollbar-none [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
           <button
             onClick={() => setTab('knowledge')}
-            className={`shrink-0 px-4 sm:px-5 py-3.5 text-[13.5px] font-semibold border-b-[3px] -mb-px transition ${
+            className={`shrink-0 px-4 lg:px-2.5 py-3.5 text-[13.5px] lg:text-[13px] font-semibold border-b-[3px] -mb-px transition ${
               tab === 'knowledge'
                 ? 'border-[#C08829] text-[#0B2B24]'
                 : 'border-transparent text-[#0B2B24]/50 hover:text-[#0B2B24]/80'
@@ -278,7 +288,7 @@ export default function AdminDashboard() {
           </button>
           <button
             onClick={() => setTab('poli')}
-            className={`shrink-0 px-4 sm:px-5 py-3.5 text-[13.5px] font-semibold border-b-[3px] -mb-px transition ${
+            className={`shrink-0 px-4 lg:px-2.5 py-3.5 text-[13.5px] lg:text-[13px] font-semibold border-b-[3px] -mb-px transition ${
               tab === 'poli'
                 ? 'border-[#C08829] text-[#0B2B24]'
                 : 'border-transparent text-[#0B2B24]/50 hover:text-[#0B2B24]/80'
@@ -288,7 +298,7 @@ export default function AdminDashboard() {
           </button>
           <button
             onClick={() => setTab('kamar')}
-            className={`shrink-0 px-4 sm:px-5 py-3.5 text-[13.5px] font-semibold border-b-[3px] -mb-px transition ${
+            className={`shrink-0 px-4 lg:px-2.5 py-3.5 text-[13.5px] lg:text-[13px] font-semibold border-b-[3px] -mb-px transition ${
               tab === 'kamar'
                 ? 'border-[#C08829] text-[#0B2B24]'
                 : 'border-transparent text-[#0B2B24]/50 hover:text-[#0B2B24]/80'
@@ -298,7 +308,7 @@ export default function AdminDashboard() {
           </button>
           <button
             onClick={() => setTab('pengumuman')}
-            className={`shrink-0 px-4 sm:px-5 py-3.5 text-[13.5px] font-semibold border-b-[3px] -mb-px transition ${
+            className={`shrink-0 px-4 lg:px-2.5 py-3.5 text-[13.5px] lg:text-[13px] font-semibold border-b-[3px] -mb-px transition ${
               tab === 'pengumuman'
                 ? 'border-[#C08829] text-[#0B2B24]'
                 : 'border-transparent text-[#0B2B24]/50 hover:text-[#0B2B24]/80'
@@ -308,7 +318,7 @@ export default function AdminDashboard() {
           </button>
           <button
             onClick={() => setTab('tiket')}
-            className={`shrink-0 px-4 sm:px-5 py-3.5 text-[13.5px] font-semibold border-b-[3px] -mb-px transition ${
+            className={`shrink-0 px-4 lg:px-2.5 py-3.5 text-[13.5px] lg:text-[13px] font-semibold border-b-[3px] -mb-px transition ${
               tab === 'tiket'
                 ? 'border-[#C08829] text-[#0B2B24]'
                 : 'border-transparent text-[#0B2B24]/50 hover:text-[#0B2B24]/80'
@@ -317,8 +327,18 @@ export default function AdminDashboard() {
             Tindak Lanjut Informasi
           </button>
           <button
+            onClick={() => setTab('penilaian')}
+            className={`shrink-0 px-4 lg:px-2.5 py-3.5 text-[13.5px] lg:text-[13px] font-semibold border-b-[3px] -mb-px transition ${
+              tab === 'penilaian'
+                ? 'border-[#C08829] text-[#0B2B24]'
+                : 'border-transparent text-[#0B2B24]/50 hover:text-[#0B2B24]/80'
+            }`}
+          >
+            Penilaian Tiket
+          </button>
+          <button
             onClick={() => setTab('infogap')}
-            className={`shrink-0 px-4 sm:px-5 py-3.5 text-[13.5px] font-semibold border-b-[3px] -mb-px transition ${
+            className={`shrink-0 px-4 lg:px-2.5 py-3.5 text-[13.5px] lg:text-[13px] font-semibold border-b-[3px] -mb-px transition ${
               tab === 'infogap'
                 ? 'border-[#C08829] text-[#0B2B24]'
                 : 'border-transparent text-[#0B2B24]/50 hover:text-[#0B2B24]/80'
@@ -328,7 +348,7 @@ export default function AdminDashboard() {
           </button>
           <button
             onClick={() => setTab('feedback')}
-            className={`shrink-0 px-4 sm:px-5 py-3.5 text-[13.5px] font-semibold border-b-[3px] -mb-px transition ${
+            className={`shrink-0 px-4 lg:px-2.5 py-3.5 text-[13.5px] lg:text-[13px] font-semibold border-b-[3px] -mb-px transition ${
               tab === 'feedback'
                 ? 'border-[#C08829] text-[#0B2B24]'
                 : 'border-transparent text-[#0B2B24]/50 hover:text-[#0B2B24]/80'
@@ -347,7 +367,9 @@ export default function AdminDashboard() {
         ) : tab === 'kamar' ? (
           <KamarTab />
         ) : tab === 'tiket' ? (
-          <TiketTab onPerbaruiKB={bukaEditorKB} />
+          <TiketTab onPerbaruiKB={bukaEditorKB} nomorAwal={tiketDibuka} />
+        ) : tab === 'penilaian' ? (
+          <PenilaianTab onBukaTiket={bukaTiket} />
         ) : tab === 'infogap' ? (
           <InfoGapTab onPerbaruiKB={bukaEditorKB} />
         ) : tab === 'feedback' ? (
