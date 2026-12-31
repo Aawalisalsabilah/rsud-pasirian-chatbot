@@ -30,21 +30,21 @@ const RINGKASAN_KOSONG = {
   per_kategori: {},
 };
 
-const selectBase =
+export const selectBase =
   'h-10 rounded-xl border border-[#0B2B24]/12 bg-white px-3 text-[13px] font-medium text-[#0B2B24] focus:outline-none focus:ring-2 focus:ring-[#C08829]/40';
 
-function formatTanggal(iso) {
+export function formatTanggal(iso) {
   const d = new Date(iso);
   const jam = d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' });
   const tgl = new Date(d.toLocaleString('en-US', { timeZone: 'Asia/Jakarta' }));
   return `${tgl.getDate()} ${NAMA_BULAN[tgl.getMonth()]} ${tgl.getFullYear()}, ${jam}`;
 }
 
-function persen(n, total) {
+export function persen(n, total) {
   return total ? Math.round((n / total) * 100) : 0;
 }
 
-function Bintang({ nilai, size = 14 }) {
+export function Bintang({ nilai, size = 14 }) {
   return (
     <span className="inline-flex items-center gap-0.5" aria-label={`${nilai} dari 5 bintang`}>
       {[1, 2, 3, 4, 5].map((n) => (
@@ -54,7 +54,7 @@ function Bintang({ nilai, size = 14 }) {
   );
 }
 
-function KartuRingkasan({ label, nilai, sub, warna, Ikon }) {
+export function KartuRingkasan({ label, nilai, sub, warna, Ikon }) {
   return (
     <div className="bg-white rounded-2xl border border-[#0B2B24]/8 px-5 py-4">
       <div className="flex items-start justify-between gap-3">
@@ -66,6 +66,34 @@ function KartuRingkasan({ label, nilai, sub, warna, Ikon }) {
       <div className="mt-2 font-(family-name:--font-fraunces) font-semibold leading-tight tabular-nums text-[30px]">{nilai}</div>
       {sub && <div className="mt-1 text-[11.5px] text-[#0B2B24]/50">{sub}</div>}
     </div>
+  );
+}
+
+export function SebaranRating({ perBintang, total, sub, satuan, className = '' }) {
+  return (
+    <section className={`rounded-2xl border border-[#0B2B24]/8 bg-white px-5 py-5 ${className}`}>
+      <h3 className="font-(family-name:--font-fraunces) text-[16px] font-semibold">Sebaran Rating</h3>
+      <p className="text-[11.5px] text-[#0B2B24]/50">{sub}</p>
+      <ul className="mt-4 flex flex-col gap-3">
+        {[5, 4, 3, 2, 1].map((b) => {
+          const n = perBintang[b] || 0;
+          const p = persen(n, total);
+          return (
+            <li key={b} className="flex items-center gap-3">
+              <span className="flex w-12 shrink-0 items-center gap-1 text-[13px] font-semibold tabular-nums">
+                {b} <Star1 size={14} variant="Bold" color="#C08829" />
+              </span>
+              <div className="h-3 flex-1 overflow-hidden rounded-full bg-[#0B2B24]/6">
+                <div className="h-full rounded-full transition-all duration-500" style={{ width: `${p}%`, backgroundColor: WARNA_BINTANG[b] }} />
+              </div>
+              <span className="w-24 shrink-0 text-right text-[12.5px] tabular-nums text-[#0B2B24]/70">
+                <span className="font-bold text-[#0B2B24]">{n}</span> {satuan} · {p}%
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 
@@ -293,29 +321,7 @@ export default function FeedbackTab() {
           </div>
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
-            <section className="rounded-2xl border border-[#0B2B24]/8 bg-white px-5 py-5 lg:col-span-3">
-              <h3 className="font-(family-name:--font-fraunces) text-[16px] font-semibold">Sebaran Rating</h3>
-              <p className="text-[11.5px] text-[#0B2B24]/50">Jumlah pengunjung untuk setiap bintang</p>
-              <ul className="mt-4 flex flex-col gap-3">
-                {[5, 4, 3, 2, 1].map((b) => {
-                  const n = ringkasan.per_bintang[b] || 0;
-                  const p = persen(n, total);
-                  return (
-                    <li key={b} className="flex items-center gap-3">
-                      <span className="flex w-12 shrink-0 items-center gap-1 text-[13px] font-semibold tabular-nums">
-                        {b} <Star1 size={14} variant="Bold" color="#C08829" />
-                      </span>
-                      <div className="h-3 flex-1 overflow-hidden rounded-full bg-[#0B2B24]/6">
-                        <div className="h-full rounded-full transition-all duration-500" style={{ width: `${p}%`, backgroundColor: WARNA_BINTANG[b] }} />
-                      </div>
-                      <span className="w-24 shrink-0 text-right text-[12.5px] tabular-nums text-[#0B2B24]/70">
-                        <span className="font-bold text-[#0B2B24]">{n}</span> orang · {p}%
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
+            <SebaranRating perBintang={ringkasan.per_bintang} total={total} sub="Jumlah pengunjung untuk setiap bintang" satuan="orang" className="lg:col-span-3" />
 
             <section className="rounded-2xl border border-[#0B2B24]/8 bg-white px-5 py-5 lg:col-span-2">
               <h3 className="font-(family-name:--font-fraunces) text-[16px] font-semibold">Per Kategori</h3>

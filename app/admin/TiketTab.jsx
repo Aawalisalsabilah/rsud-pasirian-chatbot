@@ -660,7 +660,7 @@ const AKSI = {
   hapusCatatan: { fn: (n, x) => hapusCatatanTiket(n, x), pesan: 'Catatan internal dihapus.' },
 };
 
-export default function TiketTab({ onPerbaruiKB }) {
+export default function TiketTab({ onPerbaruiKB, nomorAwal = null }) {
   // --- filter & halaman ---
   const [cari, setCari] = useState('');
   const [cariAktif, setCariAktif] = useState('');
@@ -678,7 +678,7 @@ export default function TiketTab({ onPerbaruiKB }) {
   const [versi, setVersi] = useState(0); // naikkan untuk memuat ulang
 
   // --- detail ---
-  const [nomorDipilih, setNomorDipilih] = useState(null);
+  const [nomorDipilih, setNomorDipilih] = useState(nomorAwal);
   const [detail, setDetail] = useState(null);
   const [galatDetail, setGalatDetail] = useState('');
   const [versiDetail, setVersiDetail] = useState(0);
