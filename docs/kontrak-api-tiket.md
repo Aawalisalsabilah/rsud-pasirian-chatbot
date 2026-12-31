@@ -289,7 +289,8 @@ Response `200`:
     "total_ditanyakan": 126,
     "punya_tiket": 7,
     "per_kategori": [ { "kategori": "Jadwal dokter", "kali": 24, "unik": 3 } ],
-    "per_alasan": { "tidak_ditemukan": { "kali": 98, "unik": 9 }, "tidak_memadai": { "kali": 28, "unik": 3 } }
+    "per_alasan": { "tidak_ditemukan": { "kali": 98, "unik": 9 }, "tidak_memadai": { "kali": 28, "unik": 3 } },
+    "umpan_balik": { "membantu": 42, "tidak_membantu": 9 }
   }
 }
 ```
@@ -325,7 +326,14 @@ await supabase.rpc('catat_information_gap', {
 ```
 Fungsi ini otomatis menggabungkan pertanyaan yang sama (jumlah + 1).
 
-**"Tidak memadai"** butuh tombol 👍/👎 di jawaban chatbot — **fitur ini belum ada**, perlu disepakati (B02).
+### `POST /api/chat/umpan-balik` — tombol 👍/👎 di jawaban chatbot
+
+Request: `{ "pertanyaan": "…", "jawaban": "…", "membantu": false, "gap_id": null }`
+Response `201`: `{ "data": { "gap_id": "uuid" } }` (`null` untuk 👍) · `400` data salah · `429` lebih dari 30 per jam per IP.
+
+- 👎 dicatat sebagai information gap **"Tidak memadai"**, kecuali chatbot sudah mencatatnya (`gap_id` terisi).
+- Semua penilaian disimpan di tabel `umpan_balik_chatbot`. Jalankan `supabase/schema-umpan-balik.sql` sekali.
+  Sebelum tabel itu ada, 👎 tetap tercatat sebagai gap, 👍 menampilkan pesan gagal, dan `ringkasan.umpan_balik` bernilai `null`.
 
 ---
 
