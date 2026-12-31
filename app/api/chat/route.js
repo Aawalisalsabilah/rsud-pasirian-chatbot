@@ -257,6 +257,7 @@ export async function POST(request) {
             model: 'openai/gpt-oss-20b',
             temperature: 0.3,
             max_tokens: 1024,
+            reasoning_effort: 'low', // jatah token dipakai untuk jawaban, supaya tidak terpotong atau kosong
         });
 
         reply = chatCompletion.choices[0]?.message?.content || 'Maaf, sistem tidak memberikan respon.';
