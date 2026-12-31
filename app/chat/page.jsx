@@ -6,6 +6,7 @@ import Image from 'next/image';
 import ReactMarkdown from 'react-markdown';
 import remarkBreaks from 'remark-breaks';
 import { Poppins } from 'next/font/google';
+import UmpanBalik from './UmpanBalik';
 
 const fraunces = Poppins({ subsets: ['latin'], weight: ['500', '600', '700'], style: ['normal', 'italic'], variable: '--font-fraunces' });
 const inter = Poppins({ subsets: ['latin'], weight: ['400', '500', '600', '700'], variable: '--font-inter' });
@@ -465,7 +466,9 @@ export default function ChatPage() {
       const data = await response.json();
 
       if (response.ok && data.reply) {
-        setMessages((prev) => [...prev, { role: 'assistant', content: data.reply, canFollowUp: true, gapId: data.gapId || null }]);
+        setMessages((prev) => [...prev, { role: 'assistant', content: data.reply, canFollowUp: true, gapId: data.gapId || null,
+          // Balasan baku (sapaan dll.) tidak membawa gapId dari API, jadi tidak perlu dinilai
+          bisaDinilai: 'gapId' in data }]);
       } else {
         setMessages((prev) => [...prev, { role: 'assistant', content: 'Mohon maaf, sistem sedang mengalami gangguan sesaat. Silakan coba kirim kembali pertanyaan Anda.' }]);
       }
@@ -476,6 +479,10 @@ export default function ChatPage() {
       setIsLoading(false);
       setLoadingText('Sedang menyusun jawaban...');
     }
+  };
+
+  const simpanGapId = (index, gapId) => {
+    if (gapId) setMessages((prev) => prev.map((m, i) => (i === index ? { ...m, gapId } : m)));
   };
 
   const handleSendMessage = (e) => {
@@ -707,7 +714,15 @@ export default function ChatPage() {
                         </ReactMarkdown>
                       </div>
                       {msg.canFollowUp && (
-                        <div className="mt-3 pt-3 border-t border-[#0B2B24]/8">
+                        <div className="mt-3 pt-3 border-t border-[#0B2B24]/8 space-y-2.5">
+                          {msg.bisaDinilai && (
+                            <UmpanBalik
+                              pertanyaan={messages[index - 1].content}
+                              jawaban={msg.content}
+                              gapId={msg.gapId}
+                              onTercatat={(gapId) => simpanGapId(index, gapId)}
+                            />
+                          )}
                           <Link
                             href={msg.gapId ? `/tindak-lanjut?gap=${msg.gapId}` : '/tindak-lanjut'}
                             className="text-xs md:text-[13px] font-semibold text-[#C08829] hover:underline"

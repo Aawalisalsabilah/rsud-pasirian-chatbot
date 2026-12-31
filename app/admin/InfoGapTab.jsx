@@ -95,11 +95,28 @@ function MenuAksi({ label, items }) {
   );
 }
 
+function PenilaianJawaban({ membantu, tidak_membantu: tidak }) {
+  const total = membantu + tidak;
+  return (
+    <section className="flex flex-wrap items-baseline gap-x-6 gap-y-1 rounded-2xl border border-[#0B2B24]/8 bg-white px-5 py-4 text-[13px]">
+      <h3 className="text-[15px] font-semibold">Penilaian jawaban chatbot</h3>
+      {total ? (
+        <>
+          <span><strong className="text-[#1F6B4F]">{Math.round((membantu / total) * 100)}%</strong> membantu</span>
+          <span className="text-[#0B2B24]/60">{membantu} membantu, {tidak} tidak membantu, dari {total} penilaian</span>
+        </>
+      ) : (
+        <span className="text-[#0B2B24]/60">Belum ada penilaian dari pengguna.</span>
+      )}
+    </section>
+  );
+}
+
 const URUTAN_STATUS_GAP = ['belum_ditinjau', 'ditinjau', 'diabaikan'];
 
 const RINGKASAN_KOSONG = {
   perStatus: { belum_ditinjau: 0, ditinjau: 0, diabaikan: 0 },
-  total: 0, kemunculan: 0, punyaTiket: 0, daftarKategori: [], maks: 1, perAlasan: {},
+  total: 0, kemunculan: 0, punyaTiket: 0, daftarKategori: [], maks: 1, perAlasan: {}, umpanBalik: null,
 };
 
 export default function InfoGapTab({ onPerbaruiKB }) {
@@ -213,6 +230,8 @@ export default function InfoGapTab({ onPerbaruiKB }) {
         <KartuRingkasan label="Sudah punya tiket" nilai={ringkasan.punyaTiket} sub={`dari ${ringkasan.total} pertanyaan unik`} warna="#1F6B4F" ikon="tiket" />
         <KartuRingkasan label="Topik terbanyak" nilai={topik ? topik[0] : '-'} sub={topik ? `${topik[1].kali} kali ditanyakan` : ''} warna="#9E3B32" ikon="bendera" kecil />
       </div>
+
+      {ringkasan.umpanBalik && <PenilaianJawaban {...ringkasan.umpanBalik} />}
 
       <div className="grid gap-3 lg:grid-cols-[1.5fr_1fr]">
         <section className="bg-white rounded-2xl border border-[#0B2B24]/8 px-5 py-5">
